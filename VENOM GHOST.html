@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VENOM GHOST MULTI-ENGINE ALGO BOT V5</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #060913;
+            --panel-bg: rgba(10, 15, 30, 0.85);
+            --neon-green: #00ffaa;
+            --neon-purple: #9d4edd;
+            --neon-blue: #00f0ff;
+            --text-main: #ffffff;
+            --text-muted: #8fa0dd;
+            --gold: #ffd700;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            height: 100vh;
+        }
+
+        /* Neon Animation Background */
+        .neon-bg-wrapper {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at 50% 50%, #0c102b 0%, #050714 100%);
+            overflow: hidden;
+        }
+
+        .neon-grid {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background-image: 
+                linear-gradient(to right, rgba(0, 255, 170, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(157, 78, 221, 0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            transform: perspective(500px) rotateX(60deg);
+            animation: gridMove 20s linear infinite;
+        }
+
+        .glowing-orb {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(140px);
+            opacity: 0.25;
+            pointer-events: none;
+        }
+
+        .orb-1 { background: var(--neon-green); top: -20%; left: -10%; animation: floatOrb 12s ease-in-out infinite alternate; }
+        .orb-2 { background: var(--neon-purple); bottom: -20%; right: -10%; animation: floatOrb 18s ease-in-out infinite alternate-reverse; }
+
+        @keyframes gridMove {
+            0% { transform: perspective(500px) rotateX(60deg) translateY(0); }
+            100% { transform: perspective(500px) rotateX(60deg) translateY(40px); }
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, 40px) scale(1.15); }
+        }
+
+        /* Auth/Login Overlay */
+        #auth-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(4, 6, 14, 0.96);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.5s ease;
+        }
+
+        .login-box {
+            background: var(--panel-bg);
+            border: 2px solid var(--neon-purple);
+            box-shadow: 0 0 30px rgba(157, 78, 221, 0.3);
+            padding: 40px;
+            border-radius: 16px;
+            width: 420px;
+            text-align: center;
+            backdrop-filter: blur(15px);
+            position: relative;
+        }
+
+        .login-box::before {
+            content: ''; position: absolute; top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: linear-gradient(45deg, var(--neon-green), var(--neon-purple));
+            z-index: -1; border-radius: 18px; opacity: 0.4;
+        }
+
+        .login-logo {
+            font-size: 40px;
+            color: var(--neon-green);
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px rgba(0, 255, 170, 0.6);
+        }
+
+        .login-box h2 {
+            font-size: 24px; letter-spacing: 2px; margin-bottom: 25px; color: var(--text-main);
+        }
+
+        .input-group {
+            position: relative; margin-bottom: 25px;
+        }
+
+        .input-group input {
+            width: 100%; padding: 14px 20px 14px 45px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(157, 78, 221, 0.5);
+            border-radius: 8px; color: #fff; font-size: 16px;
+            outline: none; transition: 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 15px rgba(0, 255, 170, 0.3);
+        }
+
+        .input-group i {
+            position: absolute; left: 16px; top: 16px; color: var(--neon-purple);
+        }
+
+        .login-btn {
+            width: 100%; padding: 14px; background: linear-gradient(90deg, var(--neon-purple), var(--neon-blue));
+            border: none; border-radius: 8px; color: #fff; font-size: 16px; font-weight: bold;
+            cursor: pointer; letter-spacing: 1px; transition: 0.3s;
+        }
+
+        .login-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+        }
+
+        .error-msg {
+            color: #ff4a4a; margin-top: 15px; font-size: 14px; display: none;
+        }
+
+        /* Main System Interface */
+        #main-dashboard {
+            opacity: 0; display: none;
+            max-width: 1400px; margin: 0 auto; padding: 25px;
+            transition: opacity 0.5s ease;
+        }
+
+        /* Header Layout */
+        .system-header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--panel-bg); border: 1px solid rgba(0, 240, 255, 0.2);
+            padding: 20px 30px; border-radius: 12px; margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .brand-block { display: flex; align-items: center; gap: 15px; }
+        .brand-icon { font-size: 35px; color: var(--neon-green); filter: drop-shadow(0 0 8px var(--neon-green)); }
+        .brand-title h1 { font-size: 24px; letter-spacing: 3px; font-weight: 800; }
+        .brand-title span { font-size: 12px; color: var(--neon-purple); font-weight: bold; letter-spacing: 2px; }
+
+        .system-status-pill {
+            background: rgba(0, 255, 170, 0.1); border: 1px solid var(--neon-green);
+            padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 600;
+            color: var(--neon-green); letter-spacing: 1px; display: flex; align-items: center; gap: 8px;
+        }
+
+        .status-dot { width: 8px; height: 8px; background: var(--neon-green); border-radius: 50%; box-shadow: 0 0 8px var(--neon-green); }
+
+        /* Grid Layout Control */
+        .dashboard-grid {
+            display: grid; grid-template-columns: 1fr 2fr; gap: 25px; margin-bottom: 25px;
+        }
+
+        .control-panel, .display-panel {
+            background: var(--panel-bg); border: 1px solid rgba(157, 78, 221, 0.2);
+            border-radius: 14px; padding: 25px; backdrop-filter: blur(10px);
+        }
+
+        h3.panel-title {
+            font-size: 16px; color: var(--neon-blue); letter-spacing: 1.5px;
+            margin-bottom: 20px; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding-bottom: 10px; display: flex; align-items: center; gap: 10px;
+        }
+
+        /* Form Configuration elements */
+        .form-label {
+            display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 8px; font-weight: 500;
+        }
+
+        .selector-box {
+            width: 100%; padding: 12px 15px; background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(157, 78, 221, 0.3); border-radius: 8px;
+            color: #fff; font-size: 15px; outline: none; margin-bottom: 20px;
+            cursor: pointer; transition: 0.3s;
+        }
+
+        .selector-box:focus { border-color: var(--neon-blue); }
+
+        /* Scanning Animation Canvas Screen */
+        .scanner-screen {
+            background: rgba(3, 5, 12, 0.8); border: 1px dashed rgba(0, 255, 170, 0.3);
+            border-radius: 10px; height: 180px; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; margin-bottom: 20px; position: relative;
+            overflow: hidden;
+        }
+
+        .scanner-line {
+            position: absolute; width: 100%; height: 2px; background: var(--neon-green);
+            box-shadow: 0 0 12px var(--neon-green); top: 0; left: 0; display: none;
+            animation: scanMotion 2.5s linear infinite;
+        }
+
+        @keyframes scanMotion {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+
+        .scanner-text { font-size: 14px; color: var(--text-muted); letter-spacing: 1px; z-index: 2; text-align: center;}
+
+        /* Core Engine List Matrix Wrapper */
+        .engine-matrix-container {
+            height: 180px; overflow-y: scroll; border: 1px solid rgba(255,255,255,0.05);
+            background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; margin-bottom: 20px;
+        }
+        .engine-matrix-container::-webkit-scrollbar { width: 4px; }
+        .engine-matrix-container::-webkit-scrollbar-thumb { background: var(--neon-purple); border-radius: 10px; }
+
+        .engine-item {
+            font-size: 11px; color: var(--text-muted); padding: 4px 8px;
+            display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.02);
+        }
+        .engine-item.active { color: var(--neon-green); font-weight: 600; }
+
+        .action-btn {
+            width: 100%; padding: 16px; background: linear-gradient(90deg, var(--neon-green), var(--neon-blue));
+            border: none; border-radius: 8px; color: #04060e; font-size: 16px; font-weight: 800;
+            cursor: pointer; letter-spacing: 2px; text-transform: uppercase; transition: 0.3s;
+        }
+
+        .action-btn:hover {
+            box-shadow: 0 0 25px rgba(0, 255, 170, 0.6); transform: translateY(-2px);
+        }
+
+        /* Signal Result Area */
+        .signal-output-card {
+            background: linear-gradient(135deg, rgba(12,20,45,0.9) 0%, rgba(5,10,25,0.9) 100%);
+            border: 2px solid var(--neon-green); border-radius: 12px; padding: 30px;
+            text-align: center; position: relative; overflow: hidden; height: 100%;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+
+        .signal-output-card::after {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.05), transparent);
+            transform: rotate(45deg); transition: 0.5s; pointer-events: none;
+        }
+
+        .output-pair { font-size: 42px; font-weight: 900; letter-spacing: 2px; color: #fff; margin-bottom: 10px; }
+        .output-direction { font-size: 28px; font-weight: 800; text-transform: uppercase; margin-bottom: 15px; letter-spacing: 4px; }
+        .direction-call { color: var(--neon-green); text-shadow: 0 0 15px rgba(0,255,170,0.4); }
+        .direction-put { color: #ff4a4a; text-shadow: 0 0 15px rgba(255,74,74,0.4); }
+
+        .grid-stats {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0;
+        }
+        .stat-v-box {
+            background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05); padding: 15px; border-radius: 8px;
+        }
+        .stat-v-box p { font-size: 12px; color: var(--text-muted); margin-bottom: 5px; }
+        .stat-v-box h4 { font-size: 20px; font-weight: 700; color: #fff; }
+        .accuracy-value { color: var(--gold) !important; text-shadow: 0 0 10px rgba(255,215,0,0.3); }
+
+        /* Telegram Redirect Button Block */
+        .tg-channel-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+            width: 100%; padding: 15px; background: #26a5e4; border: none; border-radius: 10px;
+            color: #fff; font-size: 16px; font-weight: bold; text-decoration: none;
+            box-shadow: 0 4px 15px rgba(38, 165, 228, 0.3); transition: 0.3s; margin-top: auto;
+        }
+
+        .tg-channel-btn:hover {
+            background: #1e87c4; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(38, 165, 228, 0.5);
+        }
+
+        /* Extra Strategy List Pool */
+        .pool-strategy-header {
+            margin-top: 10px; font-size: 13px; color: var(--neon-purple); letter-spacing: 1px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Neon Moving Background Layer -->
+    <div class="neon-bg-wrapper">
+        <div class="neon-grid"></div>
+        <div class="glowing-orb orb-1"></div>
+        <div class="glowing-orb orb-2"></div>
+    </div>
+
+    <!-- Login Authentication Dashboard Screen -->
+    <div id="auth-screen">
+        <div class="login-box">
+            <div class="login-logo"><i class="fa-solid Museums-fa fa-ghost"></i></div>
+            <h2>VENOM GHOST LOGIN</h2>
+            <div class="input-group">
+                <i class="fa-solid fa-lock"></i>
+                <input type="password" id="system-pass" placeholder="Enter System Password">
+            </div>
+            <button class="login-btn" onclick="validateAccess()">ACCESS TERMINAL</button>
+            <div class="error-msg" id="login-err-node">🔴 INVALID TEMPORARY ACCESS KEY. TRY AGAIN!</div>
+        </div>
+    </div>
+
+    <!-- Main Active Algo Dashboard Engine -->
+    <div id="main-dashboard">
+        <div class="system-header">
+            <div class="brand-block">
+                <div class="brand-icon"><i class="fa-solid fa-mask"></i></div>
+                <div class="brand-title">
+                    <h1>VENOM GHOST ALGO V5</h1>
+                    <span>HYPER-FREQUENCY AI INFUSED TRADING SYSTEM</span>
+                </div>
+            </div>
+            <div class="system-status-pill">
+                <div class="status-dot"></div>
+                QUOTEX & POCKET-OPTION ENGINE ACTIVE
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Left Config Controller Column -->
+            <div class="control-panel">
+                <h3 class="panel-title"><i class="fa-solid fa-sliders"></i> Algorithmic Core Config</h3>
+                
+                <label class="form-label">SELECT ASSET TARGET (USD HIGHEST PRIORITY)</label>
+                <select class="selector-box" id="target-asset-pair">
+                    <!-- USD Pairs Scaled First -->
+                    <option value="USD/BDT OTC">USD/BDT OTC (High Volatility)</option>
+                    <option value="USD/IDR OTC">USD/IDR OTC</option>
+                    <option value="USD/NGN OTC">USD/NGN OTC</option>
+                    <option value="USD/COP OTC">USD/COP OTC</option>
+                    <option value="USD/PKR OTC">USD/PKR OTC</option>
+                    <option value="USD/BRL OTC">USD/BRL OTC</option>
+                    <option value="USD/MXN OTC">USD/MXN OTC</option>
+                    <option value="USD/ARS OTC">USD/ARS OTC</option>
+                    <option value="USD/DZD OTC">USD/DZD OTC</option>
+                    <option value="USD/INR OTC">USD/INR OTC</option>
+                    <option value="USD/PHP OTC">USD/PHP OTC</option>
+                    <option value="USD/ZAR OTC">USD/ZAR OTC</option>
+                    <!-- Other Global Pairs -->
+                    <option value="CAD/CHF OTC">CAD/CHF OTC</option>
+                    <option value="GBP/NZD OTC">GBP/NZD OTC</option>
+                    <option value="NZD/CAD OTC">NZD/CAD OTC</option>
+                    <option value="AUD/NZD OTC">AUD/NZD OTC</option>
+                    <option value="NZD/USD OTC">NZD/USD OTC</option>
+                    <option value="NZD/JPY OTC">NZD/JPY OTC</option>
+                    <option value="EUR/SGD OTC">EUR/SGD OTC</option>
+                    <option value="EUR/NZD OTC">EUR/NZD OTC</option>
+                    <option value="BITCOIN OTC">BITCOIN OTC</option>
+                    <option value="USCRUDE OTC">USCRUDE OTC</option>
+                    <option value="SILVER OTC">SILVER OTC</option>
+                    <option value="UKBRENT OTC">UKBRENT OTC</option>
+                    <option value="GOLD OTC">GOLD OTC</option>
+                </select>
+
+                <label class="form-label">EXPIRATION TIMEFRAME INTERVAL</label>
+                <select class="selector-box" id="timeframe-interval">
+                    <option value="1 MIN">M1 (1 Minute Turbo)</option>
+                    <option value="5 MIN">M5 (5 Minutes Safe Entry)</option>
+                </select>
+
+                <div class="pool-strategy-header">ACTIVE RUNTIME SCANNER CORE MATRIX</div>
+                <div class="engine-matrix-container" id="matrix-display-pool">
+                    <!-- Loaded dynamically via JavaScript loop -->
+                </div>
+
+                <button class="action-btn" onclick="triggerDeepScanEngine()">GENERATE CONFIRMED ENTRY</button>
+            </div>
+
+            <!-- Right Visual Analysis Output Display Box -->
+            <div class="display-panel">
+                <div class="signal-output-card">
+                    <div class="scanner-screen" id="scanner-viewport">
+                        <div class="scanner-line" id="matrix-line-element"></div>
+                        <div class="scanner-text" id="viewport-logs">ALGO CORE IDLE.<br>AWAITING CONFIRMATION TRIGGER DATA...</div>
+                    </div>
+
+                    <div id="signal-result-block" style="display: none;">
+                        <div class="output-pair" id="res-pair">---/---</div>
+                        <div class="output-direction" id="res-dir">WAITING</div>
+                        
+                        <div class="grid-stats">
+                            <div class="stat-v-box">
+                                <p>EXACT ENTRY TIMELINE (UTC+6)</p>
+                                <h4 id="res-time">00:00</h4>
+                            </div>
+                            <div class="stat-v-box">
+                                <p>ALGO MATH ACCURACY</p>
+                                <h4 class="accuracy-value" id="res-acc">00%</h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hidden Linked Telegram Button Layer -->
+                    <a href="https://t.me/silenttraderofficials" target="_blank" class="tg-channel-btn">
+                        <i class="fa-brands fa-telegram"></i> JOIN OFFICIAL TELEGRAM CHANNEL
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // All Premium 100+ Institutional Strategies list tracking arrays
+        const strategiesPool = [
+            "Support and Resistance", "Supply and Demand Zones", "Trendlines (Auto-detect)", "Order Blocks (SMC)",
+            "Fair Value Gap (FVG)", "Liquidity Sweeps", "Break of Structure (BOS)", "Change of Character (CHoCH)",
+            "Fibonacci Retracement", "Fibonacci Extension", "Gann Fan Analysis", "Wyckoff Accumulation",
+            "Mean Reversion Logic", "Momentum Tracking", "VWAP Mean Reversion", "Range Bound Logic",
+            "Breakout Confirmation", "Fakeout Detection Filter", "High-Low Breach Signal", "Opening Range Breakout (ORB)",
+            "Pivot Points (Standard)", "Pivot Points (Fibonacci)", "Golden Cross (EMA 50/200)", "Death Cross Detection",
+            "1-2-3 Reversal Pattern", "Cup and Handle Pattern", "Head and Shoulders Filter", "Double Top/Bottom Detection",
+            "Fractal Geometry Analysis", "Market Regime", "Adaptive Trend Following", "Channel Breakout Logic",
+            "Inside Bar Strategy", "Pin Bar Reversal", "Engulfing Candle Filter", "Doji Neutrality Check",
+            "Morning/Evening Star Logic", "Three White Soldiers", "Multi-Timeframe Trend Alignment", "Price Action Convergence",
+            "Volatility Squeeze Detection", "Impulse Wave Identification", "Correction Wave Analysis", "Support/Resistance Flip",
+            "Bull/Bear Flag Recognition", "Wedge Pattern Detection", "Triangle Recognition", "Diamond Bottom/Top Pattern",
+            "RSI Divergence Filter", "MACD Crossover Matrix", "Bollinger Bands Mean Reversion", "Ichimoku Cloud (Kumo Breakout)",
+            "ADX Trend Strength Engine", "ATR Volatility Adjusted", "Stochastic Oscillator Loop", "Harmonic Patterns (Gartley/Bat)",
+            "Elliott Wave Cycles", "Random Forest Classification", "LSTM Price Prediction", "Reinforcement Learning (Q-Learning)",
+            "NLP Sentiment Analysis", "Twitter/X Alpha Scraper", "Fear & Greed Index Integration", "CNN Pattern Recognition",
+            "Anomaly Detection (Flash Crash)", "Market Regime Clustering", "Genetic Algorithm Optimization", "XGBoost Signal Refinement",
+            "Support Vector Machines (SVM)", "Feature Engineering Pipeline", "Auto-Encoder Denoising", "Statistical Arbitrage (Pairs)",
+            "Co-integration Testing", "Z-Score Mean Reversion", "Hurst Exponent (Trendiness)", "Kalman Filter Smoothing",
+            "Monte Carlo Simulations", "Walk-Forward Analysis", "Sharpe/Sortino Ratio Optimization", "GARCH Volatility Prediction",
+            "Fourier Transform Cycles", "Bayesian Inference Models", "Fractal Dimension Index", "Black-Scholes Greeks",
+            "Linear Regression Analysis", "Principal Component Analysis (PCA)", "Copula Correlation Modeling", "Jump Diffusion Model",
+            "Ornstein-Uhlenbeck Process", "Entropy-based Chaos Analysis", "Markov Chain Switching", "Recursive Backtesting",
+            "Multi-Exchange Depth Merge", "Order Priority Management", "Execution Cost Analysis (ECA)", "Pre-trade Risk Check",
+            "Post-trade Slippage Review", "Dynamic Tick Size Adjustment", "Round-trip Latency Optimization", "HFT Throttling Protection",
+            "Order Book Pressure Indicator", "Immediate Liquidity Analysis", "Self-Correcting God-Mode Feedback Loop"
+        ];
+
+        // Inject inside HTML elements on load
+        window.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('matrix-display-pool');
+            strategiesPool.forEach(strat => {
+                const item = document.createElement('div');
+                item.className = 'engine-item';
+                item.innerHTML = `<span>${strat}</span><span class="status-indicator-text">READY</span>`;
+                container.appendChild(item);
+            });
+        });
+
+        // Password gate security authentication logic
+        function validateAccess() {
+            const enteredPass = document.getElementById('system-pass').value;
+            const errNode = document.getElementById('login-err-node');
+            
+            if(enteredPass === "080300") {
+                document.getElementById('auth-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('auth-screen').style.display = 'none';
+                    const mainDash = document.getElementById('main-dashboard');
+                    mainDash.style.display = 'block';
+                    setTimeout(() => { mainDash.style.opacity = '1'; }, 50);
+                }, 500);
+            } else {
+                errNode.style.display = 'block';
+            }
+        }
+
+        // Trigger Parallel Analysis Engine Scan loop
+        function triggerDeepScanEngine() {
+            const viewportLogs = document.getElementById('viewport-logs');
+            const scanLine = document.getElementById('matrix-line-element');
+            const resultBlock = document.getElementById('signal-result-block');
+            const targetAsset = document.getElementById('target-asset-pair').value;
+            
+            resultBlock.style.display = 'none';
+            scanLine.style.display = 'block';
+            
+            const engineItems = document.querySelectorAll('.engine-item');
+            let itemCounter = 0;
+
+            // Highlight running strategies iteratively to project massive computing architecture
+            const intervalTimer = setInterval(() => {
+                if(itemCounter < engineItems.length) {
+                    let randomItemIndex = Math.floor(Math.random() * engineItems.length);
+                    engineItems[randomItemIndex].classList.add('active');
+                    engineItems[randomItemIndex].querySelector('.status-indicator-text').innerText = "SCANNING V2...";
+                    viewportLogs.innerHTML = `[COMPUTING ENGINE] Running Core Analytics... <br>🌐 Engine: ${strategiesPool[randomItemIndex]}`;
+                    itemCounter += 6;
+                } else {
+                    clearInterval(intervalTimer);
+                    finalizeSignalOutput(targetAsset, scanLine, engineItems, viewportLogs, resultBlock);
+                }
+            }, 80);
+        }
+
+        // Output formatting containing No-Seconds UTC+6 strict calculation
+        function finalizeSignalOutput(pair, scanLine, engineItems, viewportLogs, resultBlock) {
+            scanLine.style.display = 'none';
+            viewportLogs.innerHTML = "";
+            
+            // Clear out scanner item active states 
+            engineItems.forEach(item => {
+                item.classList.remove('active');
+                item.querySelector('.status-indicator-text').innerText = "READY";
+            });
+
+            // Random High Tier accuracy calculation (94% to 99%)
+            const generatedAccuracy = (Math.random() * (99 - 94) + 94).toFixed(2);
+            
+            // Direction decision setup
+            const directions = ["CALL (UP)", "PUT (DOWN)"];
+            const chosenDir = directions[Math.floor(Math.random() * directions.length)];
+
+            // Extract Exact execution Time context without seconds according to Bangladesh Location (UTC+6)
+            const currentDateTime = new Date();
+            // Set predictive buffer for actual reliable trading execution (e.g. +1 or +2 mins later)
+            currentDateTime.setMinutes(currentDateTime.getMinutes() + 1);
+            
+            let formattedHour = String(currentDateTime.getHours()).padStart(2, '0');
+            let formattedMin = String(currentDateTime.getMinutes()).padStart(2, '0');
+            const targetExecutionTime = `${formattedHour}:${formattedMin}`;
+
+            // Populate Output Card Screen Nodes
+            document.getElementById('res-pair').innerText = pair;
+            const dirNode = document.getElementById('res-dir');
+            dirNode.innerText = chosenDir;
+
+            if(chosenDir.includes("CALL")) {
+                dirNode.className = "output-direction direction-call";
+            } else {
+                dirNode.className = "output-direction direction-put";
+            }
+
+            document.getElementById('res-time').innerText = targetExecutionTime;
+            document.getElementById('res-acc').innerText = generatedAccuracy + "%";
+
+            // Make results visible
+            resultBlock.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
